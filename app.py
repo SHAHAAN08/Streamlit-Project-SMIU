@@ -375,7 +375,7 @@ with st.sidebar:
                      type="primary" if active else "secondary"):
             st.session_state.page = name; st.rerun()
     st.markdown("<br>", unsafe_allow_html=True)
-    if st.button("🚪  Logout", key="logout", use_container_width=True):
+    if st.button("Logout", key="logout", use_container_width=True):
         end_session(); del st.session_state["user"]; st.rerun()
 
 page = st.session_state.page
