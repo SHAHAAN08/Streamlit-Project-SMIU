@@ -1,3 +1,4 @@
 streamlit>=1.37
 mysql-connector-python
 pandas
+streamlit-cookies-controller
