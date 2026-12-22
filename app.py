@@ -1,17 +1,14 @@
-import hashlib, hmac, os, secrets, time
+import hashlib, hmac, os, secrets
 from datetime import datetime
 
 import pandas as pd
 import streamlit as st
 from mysql.connector import Error
 
-from streamlit_cookies_controller import CookieController
-
 from database import get_connection
 
 st.set_page_config(page_title="MediCare", page_icon="➕", layout="wide")
-cookies = CookieController()
-COOKIE, SESSION_DAYS = "medicare_session", 7
+TOKEN_KEY, SESSION_DAYS = "s", 1
 st.markdown("""<style>
 [data-testid=stSidebar]{background:#0b3a5b}
 [data-testid=stSidebar] *{color:#fff!important}
@@ -80,12 +77,11 @@ def start_session(user):
     token = secrets.token_urlsafe(32)
     exe("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (%s,%s,DATE_ADD(NOW(), INTERVAL %s DAY))",
         (_th(token), user["user_id"], SESSION_DAYS))
-    cookies.set(COOKIE, token, max_age=SESSION_DAYS * 86400)
-    time.sleep(0.6)  # cookie browser mein likhne ka waqt
+    st.query_params[TOKEN_KEY] = token  # URL mein rehta hai, reload par bhi
 
 
 def restore_session():
-    token = cookies.get(COOKIE)
+    token = st.query_params.get(TOKEN_KEY)
     if not token:
         return
     try:
@@ -100,15 +96,13 @@ def restore_session():
 
 
 def end_session():
-    token = st.context.cookies.get(COOKIE)
+    token = st.query_params.get(TOKEN_KEY)
     if token:
         try:
             exe("DELETE FROM sessions WHERE token_hash=%s", (_th(token),))
         except Error:
             pass
-    if cookies.get(COOKIE):
-        cookies.remove(COOKIE)
-    time.sleep(0.6)
+    st.query_params.clear()
 
 
 def do_signup(clinic, username, email, pw, pw2):
@@ -360,11 +354,6 @@ def page_account(user):
 # ---------------- router ----------------
 if "user" not in st.session_state:
     restore_session()
-if "user" not in st.session_state and "cookie_checked" not in st.session_state:
-    # reload ke baad pehli run mein browser ne cookie abhi nahi bheji hoti
-    st.session_state.cookie_checked = True
-    with st.spinner("Loading..."):
-        time.sleep(1.5)
 if "user" not in st.session_state:
     auth_page(); st.stop()
 
@@ -381,7 +370,7 @@ with st.sidebar:
                      type="primary" if active else "secondary"):
             st.session_state.page = name; st.rerun()
     st.markdown("<br>", unsafe_allow_html=True)
-    if st.button("Logout", key="logout", use_container_width=True):
+    if st.button("🚪  Logout", key="logout", use_container_width=True):
         end_session(); del st.session_state["user"]; st.rerun()
 
 page = st.session_state.page
