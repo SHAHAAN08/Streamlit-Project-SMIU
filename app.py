@@ -85,7 +85,7 @@ def start_session(user):
 
 
 def restore_session():
-    token = st.context.cookies.get(COOKIE)
+    token = cookies.get(COOKIE)
     if not token:
         return
     try:
@@ -106,7 +106,8 @@ def end_session():
             exe("DELETE FROM sessions WHERE token_hash=%s", (_th(token),))
         except Error:
             pass
-    cookies.remove(COOKIE)
+    if cookies.get(COOKIE):
+        cookies.remove(COOKIE)
     time.sleep(0.6)
 
 
@@ -359,6 +360,11 @@ def page_account(user):
 # ---------------- router ----------------
 if "user" not in st.session_state:
     restore_session()
+if "user" not in st.session_state and "cookie_checked" not in st.session_state:
+    # reload ke baad pehli run mein browser ne cookie abhi nahi bheji hoti
+    st.session_state.cookie_checked = True
+    with st.spinner("Loading..."):
+        time.sleep(1.5)
 if "user" not in st.session_state:
     auth_page(); st.stop()
 
